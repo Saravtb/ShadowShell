@@ -6,7 +6,7 @@ from config import *
 from data import MISSION_MAP, TOOLS_DB
 from gamification import game_engine
 from gui_components import SiteFolderCard, ResultCard, AchievementToast
-from windows import FlashcardFrame, QuizFrame, MissionFlowFrame, AchievementsFrame, SandboxFrame
+from windows import FlashcardFrame, QuizFrame, MissionFlowFrame, AchievementsFrame, SandboxFrame, DictionaryFrame
 from utils import roll_number, glitch_effect
 
 class DragonSplash(ctk.CTkToplevel):
@@ -325,6 +325,7 @@ class ScannerDashboard(ctk.CTkToplevel):
         self.nav_btn("📇 FLASHCARDS", "FLASH")
         self.nav_btn("🧠 HACK QUIZ", "QUIZ")
         self.nav_btn("🏆 CONQUISTAS", "ACHIEV")
+        self.nav_btn("📚 DICIONÁRIO", "DICT")
         self.nav_btn("💻 SANDBOX", "SANDBOX")
         # Área de Conteúdo Principal
         self.content_area = ctk.CTkFrame(self, fg_color="transparent")
@@ -397,6 +398,9 @@ class ScannerDashboard(ctk.CTkToplevel):
             self.current_frame.pack(fill="both", expand=True)
         elif view_name == "ACHIEV":
             self.current_frame = AchievementsFrame(self.content_area)
+            self.current_frame.pack(fill="both", expand=True)
+        elif view_name == "DICT":
+            self.current_frame = DictionaryFrame(self.content_area)
             self.current_frame.pack(fill="both", expand=True)
         elif view_name == "SANDBOX": # <--- NOVA CONDIÇÃO
             self.current_frame = SandboxFrame(self.content_area)

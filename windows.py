@@ -7,6 +7,7 @@ from config import *
 from data import TOOLS_DB, ACHIEVEMENTS_DB
 from gamification import game_engine
 from utils import pulse_color, glitch_effect, decodify_text
+from dictionary import search_terms, get_definition
 
 # ==========================================
 # 1. RELATÓRIOS E CONQUISTAS
@@ -105,6 +106,107 @@ class AchievementsFrame(ctk.CTkFrame):
             status_color = COLOR_ACCENT_GOLD if m.get("perfect") else "#aaa"
             ctk.CTkLabel(card, text=f"{m['name']}", font=("Consolas", 11, "bold"), text_color=status_color).pack(pady=5, padx=10, anchor="w")
             ctk.CTkLabel(card, text=m['date'], font=("Consolas", 9), text_color="#444").pack(padx=10, anchor="w")
+
+
+class DictionaryFrame(ctk.CTkFrame):
+    """Tela simples para pesquisar e ver definições de termos do dicionário."""
+    def __init__(self, parent):
+        super().__init__(parent, fg_color="transparent")
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_rowconfigure(0, weight=1)
+
+        container = ctk.CTkFrame(self, fg_color=COLOR_CARD, corner_radius=15)
+        container.pack(fill="both", expand=True, padx=10, pady=10)
+        
+        header = ctk.CTkFrame(container, fg_color="transparent")
+        header.pack(fill="x", pady=(10, 5), padx=10)
+        ctk.CTkLabel(header, text="📚 DICIONÁRIO", font=("Arial", 20, "bold"), text_color=COLOR_ACCENT_BLUE).pack(side="left")
+
+        # Search box
+        self.search_var = ctk.StringVar()
+        self.search_entry = ctk.CTkEntry(container, placeholder_text="Pesquisar termo...", textvariable=self.search_var, width=400)
+        self.search_entry.pack(pady=10, padx=10)
+        self.search_entry.bind("<KeyRelease>", lambda e: self.update_list())
+
+        body = ctk.CTkFrame(container, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=10, pady=10)
+        # Configure grid weights so both columns and the single row expand properly
+        body.grid_columnconfigure(0, weight=1)
+        body.grid_columnconfigure(1, weight=2)
+        body.grid_rowconfigure(0, weight=1)
+
+        # Left: list of terms
+        self.terms_frame = ctk.CTkScrollableFrame(body, fg_color="#0f0f0f", width=320)
+        self.terms_frame.grid(row=0, column=0, sticky="nsew", padx=(0,10))
+
+        # Right: definition view
+        self.def_frame = ctk.CTkFrame(body, fg_color="#121212")
+        self.def_frame.grid(row=0, column=1, sticky="nsew")
+        # Allow the def_frame's internal row/column to expand so labels can grow vertically
+        self.def_frame.grid_rowconfigure(0, weight=0)
+        self.def_frame.grid_rowconfigure(1, weight=1)
+        self.def_frame.grid_columnconfigure(0, weight=1)
+
+        self.lbl_term = ctk.CTkLabel(self.def_frame, text="", font=("Arial", 18, "bold"), text_color=COLOR_ACCENT_GOLD, anchor="w")
+        self.lbl_term.grid(row=0, column=0, sticky="ew", pady=(20,5), padx=20)
+
+        # Make the definition label expand vertically and wrap at a comfortable width
+        self.txt_def = ctk.CTkLabel(self.def_frame, text="Selecione um termo à esquerda para ver a definição.", font=("Roboto", 12), text_color="#ccc", wraplength=800, justify="left")
+        self.txt_def.grid(row=1, column=0, sticky="nsew", padx=20, pady=(0,20))
+
+        self.populate_terms()
+
+        # Atualiza wraplength dinamicamente quando o frame muda de tamanho
+        self.bind("<Configure>", self.on_resize)
+        # Também força um ajuste inicial após construção
+        self.after(150, self.on_resize)
+
+    def on_resize(self, event=None):
+        """Ajusta o wraplength da label de definição baseado na largura disponível do painel de definição."""
+        try:
+            # largura disponível no frame da definição
+            w = self.def_frame.winfo_width()
+            if not w or w < 100:
+                # se ainda não inicializou, tenta usar o tamanho do próprio widget
+                w = self.winfo_width()
+            # margem interna (px) para padding
+            margin = 40
+            wrap = max(200, int(w - margin))
+            # atualiza wraplength das labels
+            try:
+                self.txt_def.configure(wraplength=wrap)
+            except Exception:
+                pass
+            try:
+                self.lbl_term.configure(wraplength=wrap)
+            except Exception:
+                pass
+        except Exception:
+            pass
+
+    def populate_terms(self, terms=None):
+        # Clear existing
+        for w in self.terms_frame.winfo_children():
+            w.destroy()
+        if terms is None:
+            terms = search_terms("")
+        if not terms:
+            ctk.CTkLabel(self.terms_frame, text="Nenhum termo encontrado.", text_color="#777").pack(pady=20)
+            return
+        for t in terms:
+            btn = ctk.CTkButton(self.terms_frame, text=t, fg_color="#1a1a1a", hover_color="#222", anchor="w",
+                                command=lambda term=t: self.select_term(term))
+            btn.pack(fill="x", pady=4, padx=6)
+
+    def update_list(self):
+        q = self.search_var.get()
+        terms = search_terms(q)
+        self.populate_terms(terms)
+
+    def select_term(self, term):
+        definition = get_definition(term) or "Definição não disponível."
+        self.lbl_term.configure(text=term)
+        self.txt_def.configure(text=definition)
 
 # ==========================================
 # 2. SETTINGS
